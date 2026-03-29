@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SENA: Guía Vibecoding - Proyecto Final</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Dark Neon (Slate-950 background, Cyan/Purple/Pink gradients, White text) -->
+    <!-- Application Structure Plan: The SPA uses a modernized tabbed dashboard structure with an added "Metodología" section to guide the workflow. The disruptive design uses dark mode, glassmorphism, and neon accents to appeal to modern tech trends and excite the students about "2026 tech". The layout groups content logically: Context -> Process -> Tools -> Examples -> Grading. -->
+    <!-- Visualization & Content Choices: 
+         1. Conceptos (Inform): Floating dark cards with gradient borders. 
+         2. Metodología (Process): Step-by-step layout using Flexbox and visual numbering (HTML/CSS only).
+         3. Herramientas (Organize): Grid layout with neon hover effects. 
+         4. Súper Prompts (Organize/Interact): Interactive tab system, styled like a modern IDE/code editor terminal. 
+         5. Criterios de Evaluación (Compare/Inform): Chart.js Doughnut chart updated with neon colors to match the dark theme. 
+         All choices use DOM manipulation and Canvas (NO SVG/Mermaid). -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body { 
+            font-family: 'Space Grotesk', sans-serif; 
+            background-color: #020617; /* slate-950 */
+            color: #f8fafc; /* slate-50 */
+            background-image: radial-gradient(circle at top right, rgba(168, 85, 247, 0.1), transparent 40%),
+                              radial-gradient(circle at bottom left, rgba(6, 182, 212, 0.1), transparent 40%);
+            background-attachment: fixed;
+        }
+        
+        /* Glassmorphism & Neon Effects */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.6); /* slate-900 with opacity */
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .neon-border {
+            position: relative;
+        }
+        .neon-border::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            padding: 2px;
+            background: linear-gradient(to right, #06b6d4, #a855f7); /* cyan to purple */
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            opacity: 0.5;
+            transition: opacity 0.3s ease;
+        }
+        .neon-border:hover::before { opacity: 1; }
+
+        .text-gradient {
+            background: linear-gradient(to right, #22d3ee, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Tabs */
+        .tab-btn { position: relative; overflow: hidden; }
+        .tab-active { color: #fff; text-shadow: 0 0 10px rgba(34, 211, 238, 0.5); }
+        .tab-active::after {
+            content: ''; position: absolute; bottom: 0; left: 0; width: 100%; height: 2px;
+            background: linear-gradient(to right, #22d3ee, #c084fc);
+            box-shadow: 0 0 8px #22d3ee;
+        }
+        .tab-inactive { color: #94a3b8; }
+        .tab-inactive:hover { color: #e2e8f0; }
+
+        /* Terminals */
+        .terminal-box { background-color: #0f172a; border: 1px solid #334155; font-family: monospace; }
+        
+        /* Chart container */
+        .chart-container {
+            position: relative; width: 100%; max-width: 500px; margin: 0 auto;
+            height: 350px; max-height: 400px;
+        }
+        
+        /* Animations */
+        .fade-in { animation: fadeIn 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        @keyframes fadeIn { 
+            from { opacity: 0; transform: translateY(20px); filter: blur(4px); } 
+            to { opacity: 1; transform: translateY(0); filter: blur(0); } 
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #020617; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a855f7; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <header class="glass-panel sticky top-0 z-50 border-b border-slate-800 shadow-lg shadow-cyan-900/10">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col xl:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-br from-cyan-400 to-blue-600">&#x26A1;</div>
+                <div>
+                    <h1 class="text-2xl font-bold tracking-tighter">SENA <span class="text-gradient">VIBECODING</span></h1>
+                    <p class="text-slate-400 text-xs uppercase tracking-widest mt-1">Gestión Administrativa | ATI 3</p>
+                </div>
+            </div>
+            <nav class="flex space-x-1 overflow-x-auto w-full xl:w-auto pb-2 xl:pb-0 scrollbar-hide text-sm md:text-base">
+                <button onclick="navigate('inicio')" id="nav-inicio" class="px-4 py-2 rounded-lg bg-white/10 text-white font-semibold backdrop-blur-sm transition-all whitespace-nowrap">Inicio</button>
+                <button onclick="navigate('metodologia')" id="nav-metodologia" class="px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition-all whitespace-nowrap">El Ciclo</button>
+                <button onclick="navigate('herramientas')" id="nav-herramientas" class="px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition-all whitespace-nowrap">Stack 2026</button>
+                <button onclick="navigate('casos')" id="nav-casos" class="px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition-all whitespace-nowrap">Prompts & Casos</button>
+                <button onclick="navigate('evaluacion')" id="nav-evaluacion" class="px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition-all whitespace-nowrap">Evaluación</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl mx-auto px-4 py-10 w-full">
+
+        <!-- SECCIÓN: INICIO -->
+        <section id="sec-inicio" class="fade-in block space-y-8">
+            <div class="text-center py-12 md:py-20 relative">
+                <div class="absolute inset-0 flex justify-center items-center pointer-events-none opacity-20">
+                    <div class="w-64 h-64 bg-cyan-500 rounded-full blur-[100px]"></div>
+                </div>
+                <h2 class="text-4xl md:text-6xl font-bold mb-6 tracking-tight">Construye Software con <br><span class="text-gradient">Lenguaje Natural</span></h2>
+                <p class="text-xl text-slate-400 max-w-3xl mx-auto leading-relaxed">
+                    El Vibecoding es la evolución del desarrollo. Ya no necesitas dominar la sintaxis de un lenguaje de programación; ahora actúas como un <strong>Director de Orquesta Tecnológico</strong>. Tu lógica administrativa dirige a la IA para crear prototipos funcionales en minutos.
+                </p>
+            </div>
+            
+            <div class="grid md:grid-cols-3 gap-6">
+                <div class="glass-panel p-8 rounded-3xl neon-border group">
+                    <div class="text-5xl mb-4 group-hover:scale-110 transition-transform drop-shadow-[0_0_10px_rgba(34,211,238,0.5)]">&#x1F9E0;</div>
+                    <h3 class="text-2xl font-bold text-white mb-3">Tú diseñas la Lógica</h3>
+                    <p class="text-slate-400 leading-relaxed">Identificas el dolor de la Pyme, estructuras el proceso administrativo y defines qué debe hacer la aplicación.</p>
+                </div>
+                <div class="glass-panel p-8 rounded-3xl neon-border group">
+                    <div class="text-5xl mb-4 group-hover:scale-110 transition-transform drop-shadow-[0_0_10px_rgba(168,85,247,0.5)]">&#x1F916;</div>
+                    <h3 class="text-2xl font-bold text-white mb-3">La IA Programa</h3>
+                    <p class="text-slate-400 leading-relaxed">Herramientas generativas traducen tus instrucciones (prompts) en código limpio, componentes interactivos y bases de datos locales.</p>
+                </div>
+                <div class="glass-panel p-8 rounded-3xl neon-border group">
+                    <div class="text-5xl mb-4 group-hover:scale-110 transition-transform drop-shadow-[0_0_10px_rgba(236,72,153,0.5)]">&#x1F680;</div>
+                    <h3 class="text-2xl font-bold text-white mb-3">Impacto Inmediato</h3>
+                    <p class="text-slate-400 leading-relaxed">Despliega soluciones tangibles (dashboards, CRM, Inventarios) listas para ser presentadas al empresario de tu proyecto formativo.</p>
+                </div>
+            </div>
+
+            <div class="glass-panel rounded-3xl p-8 mt-12 border border-slate-800">
+                <h2 class="text-3xl font-bold text-white mb-8 border-b border-slate-800 pb-4">Checklist del Prototipo Final</h2>
+                <div class="grid md:grid-cols-2 gap-10">
+                    <div>
+                        <h3 class="font-semibold text-xl text-cyan-400 mb-4 flex items-center gap-2">&#x1F3A8; Estética y UI</h3>
+                        <ul class="space-y-4 text-slate-300">
+                            <li class="flex items-start gap-3"><span class="text-cyan-500 mt-1">&#x2714;</span> <p><strong>Branding:</strong> Logo de la Pyme y paleta de colores coherente.</p></li>
+                            <li class="flex items-start gap-3"><span class="text-cyan-500 mt-1">&#x2714;</span> <p><strong>Responsividad:</strong> Adaptación perfecta a móviles, tablets y escritorio.</p></li>
+                            <li class="flex items-start gap-3"><span class="text-cyan-500 mt-1">&#x2714;</span> <p><strong>Navegación:</strong> Estructura intuitiva con al menos 3 vistas/módulos.</p></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-xl text-purple-400 mb-4 flex items-center gap-2">&#x2699; Funcionalidad Administrativa</h3>
+                        <ul class="space-y-4 text-slate-300">
+                            <li class="flex items-start gap-3"><span class="text-purple-500 mt-1">&#x2714;</span> <p><strong>Dashboard Core:</strong> Visualización de métricas clave (Gráficas/KPIs simulados).</p></li>
+                            <li class="flex items-start gap-3"><span class="text-purple-500 mt-1">&#x2714;</span> <p><strong>Módulo de Solución:</strong> Herramienta que ataca el problema (Ej. formulario de ingreso de stock).</p></li>
+                            <li class="flex items-start gap-3"><span class="text-purple-500 mt-1">&#x2714;</span> <p><strong>Interacción Real:</strong> Botones, modales y alertas que respondan al usuario (aunque los datos sean mockups).</p></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN: METODOLOGÍA -->
+        <section id="sec-metodologia" class="fade-in hidden space-y-8">
+            <div class="text-center mb-12">
+                <h2 class="text-4xl font-bold mb-4">El Ciclo de Trabajo Vibecoding</h2>
+                <p class="text-slate-400 max-w-2xl mx-auto">Sigue estos 4 pasos secuenciales para asegurar que tu prototipo sea una solución valiosa para la empresa, pasando de la idea al software sin fricciones.</p>
+            </div>
+
+            <div class="relative">
+                <!-- Linea conectora (solo desktop) -->
+                <div class="hidden md:block absolute top-1/2 left-0 w-full h-1 bg-gradient-to-r from-cyan-900 via-purple-900 to-pink-900 transform -translate-y-1/2 -z-10"></div>
+                
+                <div class="grid md:grid-cols-4 gap-6">
+                    <!-- Paso 1 -->
+                    <div class="glass-panel p-6 rounded-2xl border border-slate-700 relative">
+                        <div class="w-12 h-12 rounded-full bg-slate-900 border-2 border-cyan-400 flex items-center justify-center text-xl font-bold text-cyan-400 mb-4 md:-mt-12 mx-auto">1</div>
+                        <h3 class="text-xl font-bold text-white text-center mb-2">Diagnóstico</h3>
+                        <p class="text-sm text-slate-400 text-center">Identifica un "cuello de botella" administrativo en tu Pyme (ej. pérdida de datos, demoras en atención).</p>
+                    </div>
+                    <!-- Paso 2 -->
+                    <div class="glass-panel p-6 rounded-2xl border border-slate-700 relative">
+                        <div class="w-12 h-12 rounded-full bg-slate-900 border-2 border-purple-400 flex items-center justify-center text-xl font-bold text-purple-400 mb-4 md:-mt-12 mx-auto">2</div>
+                        <h3 class="text-xl font-bold text-white text-center mb-2">Arquitectura (Prompt)</h3>
+                        <p class="text-sm text-slate-400 text-center">Usa Gemini Canvas para redactar en detalle qué pantallas, colores y datos necesita la solución.</p>
+                    </div>
+                    <!-- Paso 3 -->
+                    <div class="glass-panel p-6 rounded-2xl border border-slate-700 relative">
+                        <div class="w-12 h-12 rounded-full bg-slate-900 border-2 border-pink-400 flex items-center justify-center text-xl font-bold text-pink-400 mb-4 md:-mt-12 mx-auto">3</div>
+                        <h3 class="text-xl font-bold text-white text-center mb-2">Generación UI</h3>
+                        <p class="text-sm text-slate-400 text-center">Pega tu Prompt Maestro en V0 o Lovable. Observa cómo la IA construye la interfaz. Itera si es necesario.</p>
+                    </div>
+                    <!-- Paso 4 -->
+                    <div class="glass-panel p-6 rounded-2xl border border-slate-700 relative">
+                        <div class="w-12 h-12 rounded-full bg-slate-900 border-2 border-blue-400 flex items-center justify-center text-xl font-bold text-blue-400 mb-4 md:-mt-12 mx-auto">4</div>
+                        <h3 class="text-xl font-bold text-white text-center mb-2">Sustentación</h3>
+                        <p class="text-sm text-slate-400 text-center">Graba el recorrido de tu aplicación destacando cómo optimiza el proceso administrativo ante el empresario.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN: HERRAMIENTAS -->
+        <section id="sec-herramientas" class="fade-in hidden">
+            <div class="mb-10">
+                <h2 class="text-4xl font-bold mb-4">El Stack Vibecoding <span class="text-gradient">2026</span></h2>
+                <p class="text-slate-400 text-lg">Selecciona la herramienta que mejor se adapte a tu nivel de confianza y necesidad de personalización.</p>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-8">
+                <!-- Lovable -->
+                <div class="glass-panel p-8 rounded-3xl border border-slate-800 hover:border-purple-500 transition-colors group">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-3xl font-bold text-white flex items-center gap-3">
+                            <span class="text-4xl drop-shadow-[0_0_8px_rgba(168,85,247,0.8)]">&#x1F52E;</span> Lovable.dev
+                        </h3>
+                        <span class="px-3 py-1 bg-purple-500/20 text-purple-300 text-xs rounded-full border border-purple-500/30">Full-Stack App</span>
+                    </div>
+                    <p class="text-slate-300 mb-4">Ideal para crear aplicaciones completas que requieren lógica compleja. Permite conectar bases de datos (Supabase) con facilidad y publica tu app con un solo clic.</p>
+                    <div class="flex gap-2">
+                        <span class="text-xs text-slate-500 bg-slate-900 px-2 py-1 rounded">React</span>
+                        <span class="text-xs text-slate-500 bg-slate-900 px-2 py-1 rounded">Tailwind</span>
+                        <span class="text-xs text-slate-500 bg-slate-900 px-2 py-1 rounded">Despliegue Nativo</span>
+                    </div>
+                </div>
+
+                <!-- V0.dev -->
+                <div class="glass-panel p-8 rounded-3xl border border-slate-800 hover:border-cyan-500 transition-colors group">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-3xl font-bold text-white flex items-center gap-3">
+                            <span class="text-4xl drop-shadow-[0_0_8px_rgba(34,211,238,0.8)]">&#x1F3A8;</span> V0.dev
+                        </h3>
+                        <span class="px-3 py-1 bg-cyan-500/20 text-cyan-300 text-xs rounded-full border border-cyan-500/30">Frontend UI</span>
+                    </div>
+                    <p class="text-slate-300 mb-4">La reina del diseño visual. Creada por Vercel, genera interfaces hermosas, modernas y responsivas al instante. Perfecta si tu enfoque principal es la experiencia de usuario (UX/UI).</p>
+                    <div class="flex gap-2">
+                        <span class="text-xs text-slate-500 bg-slate-900 px-2 py-1 rounded">Shadcn UI</span>
+                        <span class="text-xs text-slate-500 bg-slate-900 px-2 py-1 rounded">Next.js</span>
+                        <span class="text-xs text-slate-500 bg-slate-900 px-2 py-1 rounded">Alta Estética</span>
+                    </div>
+                </div>
+
+                <!-- Windsurf / Cursor -->
+                <div class="glass-panel p-8 rounded-3xl border border-slate-800 hover:border-pink-500 transition-colors group">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-3xl font-bold text-white flex items-center gap-3">
+                            <span class="text-4xl drop-shadow-[0_0_8px_rgba(236,72,153,0.8)]">&#x1F4BB;</span> Windsurf / Cursor
+                        </h3>
+                        <span class="px-3 py-1 bg-pink-500/20 text-pink-300 text-xs rounded-full border border-pink-500/30">Editores IA</span>
+                    </div>
+                    <p class="text-slate-300 mb-4">Si exportaste tu código y quieres hacer ajustes milimétricos, estos IDEs leen todo tu proyecto y aplican cambios en múltiples archivos a través del chat.</p>
+                </div>
+
+                <!-- Gemini Canvas -->
+                <div class="glass-panel p-8 rounded-3xl border border-slate-800 hover:border-blue-500 transition-colors group">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-3xl font-bold text-white flex items-center gap-3">
+                            <span class="text-4xl drop-shadow-[0_0_8px_rgba(59,130,246,0.8)]">&#x1F4DD;</span> Gemini Canvas
+                        </h3>
+                        <span class="px-3 py-1 bg-blue-500/20 text-blue-300 text-xs rounded-full border border-blue-500/30">Ideación & Prompts</span>
+                    </div>
+                    <p class="text-slate-300 mb-4">Úsalo antes de entrar a V0 o Lovable. Pídele que structure la arquitectura de la app, defina las paletas de colores y te ayude a redactar el "Súper Prompt".</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN: CASOS Y PROMPTS -->
+        <section id="sec-casos" class="fade-in hidden">
+            <div class="mb-8">
+                <h2 class="text-4xl font-bold mb-4">Ingeniería de Prompts: <span class="text-gradient">Casos de Uso</span></h2>
+                <p class="text-slate-400 text-lg">El secreto de un buen prototipo está en el detalle de la instrucción inicial. Explora estos escenarios comunes en Pymes y copia las estructuras base para tus proyectos.</p>
+            </div>
+
+            <div class="glass-panel rounded-2xl border border-slate-800 overflow-hidden">
+                <!-- Tab Headers -->
+                <div class="flex border-b border-slate-800 bg-slate-900/50 overflow-x-auto scrollbar-hide">
+                    <button onclick="switchPromptTab('casoA')" id="ptab-casoA" class="tab-btn tab-active px-6 py-4 font-semibold text-sm whitespace-nowrap transition-colors flex items-center gap-2">&#x1F4C5; Agenda & Citas</button>
+                    <button onclick="switchPromptTab('casoB')" id="ptab-casoB" class="tab-btn tab-inactive px-6 py-4 font-semibold text-sm whitespace-nowrap transition-colors flex items-center gap-2">&#x1F4E6; Control Inventario</button>
+                    <button onclick="switchPromptTab('casoC')" id="ptab-casoC" class="tab-btn tab-inactive px-6 py-4 font-semibold text-sm whitespace-nowrap transition-colors flex items-center gap-2">&#x1F464; Gestión RRHH</button>
+                    <button onclick="switchPromptTab('pitch')" id="ptab-pitch" class="tab-btn tab-inactive px-6 py-4 font-semibold text-sm whitespace-nowrap transition-colors ml-auto bg-slate-800/50 flex items-center gap-2">&#x1F3A4; Guion del Pitch</button>
+                </div>
+
+                <!-- Tab Contents -->
+                <div class="p-6 md:p-8">
+                    
+                    <!-- CASO A -->
+                    <div id="pcontent-casoA" class="block animate-[fadeIn_0.3s_ease-out]">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
+                            <div>
+                                <span class="bg-cyan-500/20 border border-cyan-500/50 text-cyan-300 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">Problema Administrativo</span>
+                                <h3 class="text-2xl font-bold text-white mt-2">Desorden en programación de servicios</h3>
+                            </div>
+                            <div class="text-sm text-slate-400">Solución: Dashboard de Agendamiento</div>
+                        </div>
+                        <div class="terminal-box rounded-xl p-5 relative shadow-inner">
+                            <div class="flex items-center gap-2 mb-3 border-b border-slate-700 pb-2">
+                                <div class="w-3 h-3 rounded-full bg-red-500"></div><div class="w-3 h-3 rounded-full bg-yellow-500"></div><div class="w-3 h-3 rounded-full bg-green-500"></div>
+                                <span class="text-xs text-slate-500 font-sans ml-2">Prompt Maestro</span>
+                            </div>
+                            <p class="text-emerald-400 text-sm leading-relaxed" style="font-family: 'Courier New', Courier, monospace;">
+                                "Actúa como un Desarrollador UX/UI Senior. Construye una Single Page Application para una Pyme de [TIPO DE SERVICIO] llamada [NOMBRE].<br><br>
+                                Requerimientos Funcionales:<br>
+                                1. Barra lateral de navegación (Inicio, Calendario, Clientes, Reportes).<br>
+                                2. Área principal con 3 tarjetas KPI: Citas Hoy, Ingresos Estimados, Cancelaciones.<br>
+                                3. Un calendario interactivo central. Al hacer clic en un día, debe abrir un modal hermoso para registrar: Nombre del cliente, Servicio, Hora y Teléfono.<br>
+                                4. Una tabla inferior con las próximas 5 citas, con botones de 'Confirmar' (verde) y 'Cancelar' (rojo).<br><br>
+                                Estilo Visual:<br>
+                                Dark mode moderno, estilo 'glassmorphism'. Usa la paleta de la empresa: fondo principal oscuro [COLOR_1], acentos en [COLOR_2]. Tipografía sans-serif elegante. Hazlo 100% responsivo."
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- CASO B -->
+                    <div id="pcontent-casoB" class="hidden animate-[fadeIn_0.3s_ease-out]">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
+                            <div>
+                                <span class="bg-purple-500/20 border border-purple-500/50 text-purple-300 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">Problema Administrativo</span>
+                                <h3 class="text-2xl font-bold text-white mt-2">Quiebres de Stock y Pérdidas</h3>
+                            </div>
+                            <div class="text-sm text-slate-400">Solución: Sistema de Control de Inventario</div>
+                        </div>
+                        <div class="terminal-box rounded-xl p-5 relative shadow-inner">
+                            <div class="flex items-center gap-2 mb-3 border-b border-slate-700 pb-2">
+                                <div class="w-3 h-3 rounded-full bg-red-500"></div><div class="w-3 h-3 rounded-full bg-yellow-500"></div><div class="w-3 h-3 rounded-full bg-green-500"></div>
+                            </div>
+                            <p class="text-emerald-400 text-sm leading-relaxed" style="font-family: 'Courier New', Courier, monospace;">
+                                "Genera un prototipo funcional de un Gestor de Inventario Inteligente para una comercializadora de [PRODUCTOS].<br><br>
+                                Arquitectura de la vista principal:<br>
+                                - Encabezado superior con barra de búsqueda rápida y botón gigante '+ Registrar Movimiento'.<br>
+                                - Tabla de datos con columnas: SKU, Nombre, Categoría, Stock Actual, y Estado.<br>
+                                - **Lógica Condicional UI**: Si el Stock es < 5, la etiqueta de Estado debe decir 'Crítico' con fondo rojo neón. Si es normal, 'Óptimo' en verde.<br>
+                                - Agrega un gráfico de barras (usando Recharts o Chart.js si aplica) mostrando los 5 productos más vendidos.<br><br>
+                                Estética: Inspirado en herramientas SaaS como Linear o Stripe. Bordes sutiles, sombras suaves, fuentes legibles. Proporciona datos falsos coherentes para [CANTIDAD] productos."
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- CASO C -->
+                    <div id="pcontent-casoC" class="hidden animate-[fadeIn_0.3s_ease-out]">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
+                            <div>
+                                <span class="bg-pink-500/20 border border-pink-500/50 text-pink-300 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">Problema Administrativo</span>
+                                <h3 class="text-2xl font-bold text-white mt-2">Dificultad evaluando el clima laboral y asistencia</h3>
+                            </div>
+                            <div class="text-sm text-slate-400">Solución: Portal del Empleado RRHH</div>
+                        </div>
+                        <div class="terminal-box rounded-xl p-5 relative shadow-inner">
+                            <div class="flex items-center gap-2 mb-3 border-b border-slate-700 pb-2">
+                                <div class="w-3 h-3 rounded-full bg-red-500"></div><div class="w-3 h-3 rounded-full bg-yellow-500"></div><div class="w-3 h-3 rounded-full bg-green-500"></div>
+                            </div>
+                            <p class="text-emerald-400 text-sm leading-relaxed" style="font-family: 'Courier New', Courier, monospace;">
+                                "Crea un 'Portal del Empleado' para la gestión de Talento Humano en una Pyme de [SECTOR].<br><br>
+                                La vista debe incluir:<br>
+                                1. Un widget de bienvenida: 'Hola, [Nombre], marca tu entrada'. Con un botón grande interactivo de 'Check-in' que cambie a 'Check-out' al presionarlo.<br>
+                                2. Sección de 'Estado de Ánimo Diario': 3 botones de emojis (Feliz, Neutral, Estresado) que simulen enviar feedback a RRHH.<br>
+                                3. Tabla resumen de las horas laboradas en la semana actual.<br>
+                                4. Panel lateral con solicitudes pendientes (ej. 'Permiso médico', 'Vacaciones').<br><br>
+                                UI/UX: Un diseño cálido y amigable, muy alejado de software corporativo aburrido. Usa colores pasteles sobre fondo blanco (modo claro) o gradientes suaves oscuros, esquinas muy redondeadas (rounded-2xl)."
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- PITCH -->
+                    <div id="pcontent-pitch" class="hidden animate-[fadeIn_0.3s_ease-out]">
+                        <div class="flex items-center mb-6 gap-3">
+                            <div class="text-4xl text-blue-400">&#x1F4FA;</div>
+                            <div>
+                                <h3 class="text-2xl font-bold text-white">Guion para el Video de Sustentación</h3>
+                                <p class="text-slate-400">Estructura para convencer al instructor y al empresario (3 a 5 min).</p>
+                            </div>
+                        </div>
+                        
+                        <div class="grid md:grid-cols-2 gap-4">
+                            <div class="bg-slate-900/80 p-5 rounded-xl border-l-4 border-cyan-500 hover:bg-slate-800 transition">
+                                <h4 class="font-bold text-cyan-400 mb-2">1. El Gancho y Contexto</h4>
+                                <p class="text-slate-300 text-sm italic">"Buen día. ¿Sabían que [Empresa] pierde [X horas/dinero] a la semana por gestionar [proceso] en papel? Identificamos que este cuello de botella frena su crecimiento."</p>
+                            </div>
+                            <div class="bg-slate-900/80 p-5 rounded-xl border-l-4 border-purple-500 hover:bg-slate-800 transition">
+                                <h4 class="font-bold text-purple-400 mb-2">2. Presentación de la Solución</h4>
+                                <p class="text-slate-300 text-sm italic">"Para resolverlo, hemos diseñado mediante Vibecoding este prototipo funcional: un [Sistema/Dashboard] personalizado a la identidad de la Pyme."</p>
+                            </div>
+                            <div class="bg-slate-900/80 p-5 rounded-xl border-l-4 border-pink-500 hover:bg-slate-800 transition">
+                                <h4 class="font-bold text-pink-400 mb-2">3. Demostración en Vivo</h4>
+                                <p class="text-slate-300 text-sm italic">"(Comparte pantalla) Como ven, la interfaz es intuitiva. Aquí el empleado puede registrar [acción], y automáticamente el gerente ve reflejado este gráfico..."</p>
+                            </div>
+                            <div class="bg-slate-900/80 p-5 rounded-xl border-l-4 border-emerald-500 hover:bg-slate-800 transition">
+                                <h4 class="font-bold text-emerald-400 mb-2">4. Cierre y Beneficio (ROI)</h4>
+                                <p class="text-slate-300 text-sm italic">"Implementar esta solución tecnológica reducirá errores humanos, optimizará el tiempo en un [X]% y profesionalizará la imagen de la empresa. Gracias."</p>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN: EVALUACIÓN -->
+        <section id="sec-evaluacion" class="fade-in hidden">
+            <div class="mb-10 text-center">
+                <h2 class="text-4xl font-bold mb-4">Métricas de <span class="text-gradient">Evaluación</span></h2>
+                <p class="text-slate-400 text-lg max-w-2xl mx-auto">Conoce cómo se distribuirá tu calificación final. Enfoca tu energía en generar una solución administrativa real y sustentarla adecuadamente.</p>
+            </div>
+
+            <div class="grid md:grid-cols-5 gap-8 items-center glass-panel p-8 border border-slate-800 rounded-3xl">
+                
+                <div class="md:col-span-3">
+                    <h3 class="font-bold text-2xl text-white mb-6 border-b border-slate-700 pb-3 flex items-center gap-2">
+                        &#x1F4E4; Entregables en Territorium
+                    </h3>
+                    <div class="space-y-4">
+                        <div class="bg-slate-900/80 p-5 rounded-2xl border border-slate-700 flex gap-4 items-start">
+                            <div class="bg-cyan-500/20 text-cyan-400 p-3 rounded-xl mt-1">&#x1F310;</div>
+                            <div>
+                                <h4 class="font-bold text-white text-lg">1. URL de la Aplicación (Despliegue)</h4>
+                                <p class="text-sm text-slate-400 mt-1">El prototipo debe estar en vivo. No se aceptan archivos ZIP ni código fuente. Usa las funciones de "Publish" de V0, Lovable o Netlify.</p>
+                            </div>
+                        </div>
+                        <div class="bg-slate-900/80 p-5 rounded-2xl border border-slate-700 flex gap-4 items-start">
+                            <div class="bg-purple-500/20 text-purple-400 p-3 rounded-xl mt-1">&#x1F3A5;</div>
+                            <div>
+                                <h4 class="font-bold text-white text-lg">2. Video de Sustentación (Pitch)</h4>
+                                <p class="text-sm text-slate-400 mt-1">Enlace a YouTube (puede estar oculto) o Google Drive (con acceso público). Duración de 3 a 5 minutos, mostrando pantalla y cámara web del aprendiz.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="md:col-span-2 flex flex-col items-center justify-center p-4">
+                    <p class="text-sm text-slate-500 mb-6 uppercase tracking-widest font-semibold text-center">Distribución de Ponderación</p>
+                    <div class="chart-container relative">
+                        <!-- El brillo de fondo para la gráfica -->
+                        <div class="absolute inset-0 bg-cyan-500/10 blur-[50px] rounded-full pointer-events-none"></div>
+                        <canvas id="rubricChart"></canvas>
+                    </div>
+                    <div id="chart-details" class="mt-8 text-center min-h-[4rem] text-sm text-white font-medium bg-slate-900/80 border border-slate-700 w-full p-4 rounded-xl shadow-[0_0_15px_rgba(0,0,0,0.5)] transition-all opacity-0">
+                        <!-- Tooltip custom via JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="border-t border-slate-800 bg-[#020617]/80 backdrop-blur-md py-8 text-center mt-auto z-10">
+        <p class="text-slate-400 font-bold tracking-wide">Centro de Gestión Administrativa - SENA <span class="text-cyan-500">&copy; 2026</span></p>
+        <p class="text-sm text-slate-500 mt-2">Competencia: Aplicar Tecnologías de la Información - Parte 3</p>
+    </footer>
+
+    <script>
+        // Lógica de Navegación Principal
+        let rubricChartInstance = null;
+        const sectionIds = ['sec-inicio', 'sec-metodologia', 'sec-herramientas', 'sec-casos', 'sec-evaluacion'];
+        const navButtonPrefix = 'nav-';
+
+        function navigate(sectionName) {
+            // Ocultar todas
+            sectionIds.forEach(id => {
+                const el = document.getElementById(id);
+                el.classList.add('hidden');
+                el.classList.remove('block');
+            });
+            
+            // Mostrar objetivo
+            const activeSection = document.getElementById('sec-' + sectionName);
+            activeSection.classList.remove('hidden');
+            activeSection.classList.add('block');
+
+            // Resetear estilos de botones nav
+            const navButtons = document.querySelectorAll('header nav button');
+            navButtons.forEach(btn => {
+                btn.classList.remove('bg-white/10', 'text-white', 'font-semibold');
+                btn.classList.add('text-slate-400');
+            });
+
+            // Activar botón actual
+            const activeBtn = document.getElementById(navButtonPrefix + sectionName);
+            activeBtn.classList.remove('text-slate-400');
+            activeBtn.classList.add('bg-white/10', 'text-white', 'font-semibold');
+
+            // Cargar gráfica si se entra a evaluación
+            if (sectionName === 'evaluacion' && !rubricChartInstance) {
+                initChart();
+            }
+        }
+
+        // Lógica de Pestañas de Prompts
+        const promptTabIds = ['casoA', 'casoB', 'casoC', 'pitch'];
+        
+        function switchPromptTab(tabName) {
+            promptTabIds.forEach(id => {
+                document.getElementById('pcontent-' + id).classList.add('hidden');
+                document.getElementById('pcontent-' + id).classList.remove('block');
+                
+                const btn = document.getElementById('ptab-' + id);
+                btn.classList.remove('tab-active');
+                btn.classList.add('tab-inactive');
+            });
+
+            document.getElementById('pcontent-' + tabName).classList.remove('hidden');
+            document.getElementById('pcontent-' + tabName).classList.add('block');
+            
+            const activeBtn = document.getElementById('ptab-' + tabName);
+            activeBtn.classList.remove('tab-inactive');
+            activeBtn.classList.add('tab-active');
+        }
+
+        // Lógica Gráfica Chart.js Dark/Neon Mode
+        function initChart() {
+            const ctx = document.getElementById('rubricChart').getContext('2d');
+            const chartDetailsEl = document.getElementById('chart-details');
+            
+            const dataLabels = [
+                'Solución Administrativa', 
+                'Calidad UI/UX', 
+                'Sustentación', 
+                'Ingeniería Prompts'
+            ];
+            const dataValues = [30, 30, 25, 15];
+            const dataDescriptions = [
+                'Resolución efectiva del problema base de la Pyme, coherencia de datos y módulos.',
+                'Diseño responsivo, identidad corporativa (branding) e interacciones funcionales.',
+                'Claridad en la comunicación del beneficio, calidad de audio/video y dominio del tema.',
+                'Uso efectivo de herramientas IA (Vibecoding) para generar la plataforma.'
+            ];
+
+            // Neon Palette
+            const colors = [
+                '#22d3ee', // cyan
+                '#c084fc', // purple
+                '#f472b6', // pink
+                '#3b82f6'  // blue
+            ];
+
+            rubricChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: dataLabels,
+                    datasets: [{
+                        data: dataValues,
+                        backgroundColor: colors,
+                        borderWidth: 0,
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: 10 },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: { family: "'Space Grotesk', sans-serif", size: 12 },
+                                color: '#94a3b8',
+                                padding: 20,
+                                usePointStyle: true,
+                                pointStyle: 'circle'
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                            titleColor: '#fff',
+                            bodyColor: '#cbd5e1',
+                            borderColor: '#334155',
+                            borderWidth: 1,
+                            padding: 12,
+                            callbacks: {
+                                label: function(context) { return ' ' + context.label + ': ' + context.raw + '%'; }
+                            }
+                        }
+                    },
+                    onClick: (event, elements) => {
+                        if (elements.length > 0) {
+                            const index = elements[0].index;
+                            chartDetailsEl.innerHTML = `<span class="text-${colors[index]} font-bold text-lg" style="color:${colors[index]}">${dataLabels[index]} (${dataValues[index]}%)</span><br><span class="text-slate-300 mt-1 block">${dataDescriptions[index]}</span>`;
+                            chartDetailsEl.style.opacity = '1';
+                        } else {
+                            chartDetailsEl.style.opacity = '0';
+                        }
+                    },
+                    cutout: '70%'
+                }
+            });
+        }
+    </script>
+</body>
+</html>
